@@ -1,24 +1,45 @@
 # Homebrew Packaging
 
-`contractor-bid.rb` is a tap-ready formula template for the v0.2.1 release.
+The live tap is [`ContractorKeith/homebrew-tap`](https://github.com/ContractorKeith/homebrew-tap),
+published 2026-07-10. Users install with:
 
-Before publishing it to a Homebrew tap:
+```bash
+brew install ContractorKeith/tap/contractor-bid
+```
 
-1. Cut and push the `v0.2.1` tag.
-2. Compute the GitHub source tarball SHA:
+`contractor-bid.rb` here is a synced copy of the published formula (v0.2.1). The tap repo
+is the source of truth; keep this copy in sync when the tap changes.
+
+## Cutting a new release into the tap
+
+1. Tag and push the release (e.g. `v0.2.2`), and confirm the GitHub release exists.
+2. In a clone of `ContractorKeith/homebrew-tap`, update the formula `url` to the new tag.
+3. Compute and replace the `sha256`:
 
    ```bash
-   curl -L https://github.com/ContractorKeith/contractor-bid/archive/refs/tags/v0.2.1.tar.gz \
+   curl -L https://github.com/ContractorKeith/contractor-bid/archive/refs/tags/vX.Y.Z.tar.gz \
      | shasum -a 256
    ```
 
-3. Replace `REPLACE_WITH_V0_2_0_TARBALL_SHA256`.
-4. Replace the MCP 1.8.1 resource SHA with the exact source tarball SHA for that version.
-5. Run:
+4. Regenerate the Python resource blocks (the `--extra-packages=mcp` flag pulls in the
+   optional MCP server dependencies):
 
    ```bash
-   brew install --build-from-source ./contractor-bid.rb
-   brew test contractor-bid
+   brew update-python-resources --extra-packages=mcp contractorkeith/tap/contractor-bid
    ```
 
-The formula depends on `poppler` so Homebrew users do not need to install PDF tools manually.
+5. Verify before pushing:
+
+   ```bash
+   brew install --build-from-source contractorkeith/tap/contractor-bid
+   brew test contractor-bid
+   brew audit --strict contractorkeith/tap/contractor-bid
+   ```
+
+6. Push the tap, then copy the final formula back here.
+
+Notes:
+
+- The formula depends on `poppler` so Homebrew users get PDF tools without extra steps.
+- `pkgconf`/`rust` build deps and `openssl@3` are required because the mcp dependency
+  tree includes `cryptography`, which builds from source inside the formula's virtualenv.
